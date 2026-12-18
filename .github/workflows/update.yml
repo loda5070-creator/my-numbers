@@ -1,0 +1,25 @@
+name: تحديث الأرقام
+on:
+  schedule:
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build page
+        run: python3 build.py
+      - name: Commit if changed
+        run: |
+          git config user.name "numbers-bot"
+          git config user.email "numbers-bot@users.noreply.github.com"
+          if git diff --quiet -- index.html; then
+            echo "no change"
+          else
+            git add index.html
+            git commit -m "تحديث أرقام القنوات"
+            git push
+          fi
