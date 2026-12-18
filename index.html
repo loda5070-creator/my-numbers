@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="ar-EG" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>لوحة الأرقام</title>
+<style>
+:root{
+  --bg:#0b0f14; --card:#151b23; --line:#232c38; --txt:#e8edf3; --dim:#93a1b1;
+  --gold:#e2b33c; --up:#3fbf7f; --down:#e05b5b;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Tahoma,Arial,sans-serif;
+  font-size:16px;line-height:1.6;-webkit-text-size-adjust:100%}
+.wrap{max-width:520px;margin:0 auto;padding:16px 14px 40px}
+h1{font-size:20px;margin:6px 0 2px}
+.sub{color:var(--dim);font-size:12.5px;margin:0 0 18px}
+h2{font-size:15px;margin:22px 0 10px;color:var(--dim);font-weight:600;letter-spacing:.2px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:10px}
+.ch{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:10px}
+.ch-name{font-size:16.5px;font-weight:700}
+.ch-handle{font-size:11.5px;color:var(--dim);direction:ltr}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+.k{font-size:11px;color:var(--dim);margin-bottom:2px}
+.v{font-size:17px;font-weight:700;font-variant-numeric:tabular-nums}
+.row{display:flex;justify-content:space-between;gap:10px;font-size:13.5px;padding:7px 0;border-top:1px solid var(--line)}
+.row:first-of-type{border-top:0}
+.row .lab{color:var(--dim);flex:0 0 auto}
+.row .val{text-align:left;font-variant-numeric:tabular-nums}
+.vid{font-size:13px;color:var(--txt);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:62%}
+.price{font-size:26px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.3px}
+.unit{font-size:12px;color:var(--dim);font-weight:500}
+button{width:100%;margin-top:12px;padding:12px;border-radius:11px;border:1px solid var(--line);
+  background:#1d2530;color:var(--txt);font-size:15px;font-family:inherit;font-weight:600}
+button:active{background:#26313e}
+.note{font-size:11.5px;color:var(--dim);margin-top:8px}
+.err{color:var(--down);font-size:12.5px;margin-top:8px}
+.ok{color:var(--up)}
+.foot{margin-top:26px;font-size:11.5px;color:var(--dim);text-align:center;line-height:1.8}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--up);margin-inline-end:5px;vertical-align:middle}
+.dot.off{background:var(--down)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>لوحة الأرقام</h1>
+  <p class="sub">أرقام القنوات محفوظة من آخر تحديث، والذهب والدولار بيتحدّثوا لحظة فتح الصفحة.</p>
+
+  <h2>الذهب والدولار</h2>
+  <div class="card">
+    <div class="ch"><span class="ch-name">الذهب (أونصة عالمي)</span><span class="ch-handle">XAU/USD</span></div>
+    <div class="price" id="gold-price">—</div>
+    <div class="note" id="gold-time">بيتم التحميل…</div>
+
+    <div class="row" style="margin-top:12px"><span class="lab">الدولار في مصر</span><span class="val" id="usd-egp">—</span></div>
+    <div class="row"><span class="lab">جرام ٢١ (محسوب)</span><span class="val" id="g21">—</span></div>
+    <div class="row"><span class="lab">جرام ٢٤ (محسوب)</span><span class="val" id="g24">—</span></div>
+    <div class="err" id="fx-err" style="display:none"></div>
+    <div class="note">الجرام محسوب من السعر العالمي × سعر الدولار، ومش سعر السوق المصري بالظبط (السوق بيزيد عليه مصنعية وفرق).</div>
+    <button id="refresh">حدّث الأسعار</button>
+  </div>
+
+  <h2>القنوات</h2>
+  <div id="channels"></div>
+  <p class="note" id="snapshot-note"></p>
+
+  <div class="foot">
+    الأرقام من يوتيوب مباشرة (صفحة القناة + خلاصة الفيديوهات)، ومن gold-api.com وopen.er-api.com للأسعار.<br>
+    الصفحة دي بتعرض أرقام حقيقية بس، ولو مصدر وقع بتقول إنه وقع.
+  </div>
+</div>
+
+<script>
+const CHANNELS = [
+ {
+  "name": "إثبات",
+  "handle": "@ithbat",
+  "subs": 49,
+  "views": 9547,
+  "videos": 21,
+  "latest_title": "من الصفر | الحلقة ٣: نقطة الصفر #Shorts",
+  "latest_views": 633,
+  "latest_date": "2026-12-17",
+  "avg": 500,
+  "avg_n": 10
+ },
+ {
+  "name": "Sealed in Sand",
+  "handle": "@SealedInSandHistory",
+  "subs": 28,
+  "views": 6804,
+  "videos": 24,
+  "latest_title": "Alexander's Body Was Stolen Before It Reached His Tomb #Shorts",
+  "latest_views": 322,
+  "latest_date": "2026-12-14",
+  "avg": 292,
+  "avg_n": 10
+ },
+ {
+  "name": "كيميا تالتة",
+  "handle": "@kimiatalta",
+  "subs": null,
+  "views": 90,
+  "videos": 1,
+  "latest_title": "ليه بعض الأيونات ملونة؟ | كيمياء تالتة ثانوي",
+  "latest_views": 90,
+  "latest_date": "2026-12-16",
+  "avg": 90,
+  "avg_n": 1
+ }
+];
+const SNAPSHOT_AT = "18 ديسمبر 2026، 3:34 م";
+
+function fmt(n){ return (n===null||n===undefined)?"—":n.toLocaleString("en-US"); }
+function money(n,d){ return (n===null||n===undefined)?"—":n.toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d}); }
+
+// ---- channels (snapshot) ----
+(function renderChannels(){
+  const box = document.getElementById("channels");
+  box.innerHTML = CHANNELS.map(c => `
+    <div class="card">
+      <div class="ch"><span class="ch-name">${c.name}</span><span class="ch-handle">${c.handle}</span></div>
+      <div class="grid">
+        <div><div class="k">مشتركين</div><div class="v">${fmt(c.subs)}</div></div>
+        <div><div class="k">مشاهدات كلية</div><div class="v">${fmt(c.views)}</div></div>
+        <div><div class="k">فيديوهات</div><div class="v">${fmt(c.videos)}</div></div>
+      </div>
+      ${c.subs===null?'<div class="note">يوتيوب مش بيعرض عدد مشتركين القناة دي لسه.</div>':''}
+      <div class="row" style="margin-top:12px">
+        <span class="lab">آخر فيديو</span>
+        <span class="val vid" title="${(c.latest_title||"").replace(/"/g,"&quot;")}">${c.latest_title||"—"}</span>
+      </div>
+      <div class="row"><span class="lab">مشاهدات آخر فيديو</span><span class="val">${fmt(c.latest_views)}</span></div>
+      <div class="row"><span class="lab">متوسط آخر ${c.avg_n} فيديو</span><span class="val">${fmt(c.avg)}</span></div>
+    </div>`).join("");
+  document.getElementById("snapshot-note").textContent =
+    "أرقام القنوات دي من آخر تحديث: " + SNAPSHOT_AT;
+})();
+
+// ---- gold + usd (live) ----
+async function j(url){
+  const r = await fetch(url, {cache:"no-store"});
+  if(!r.ok) throw new Error("HTTP " + r.status);
+  return r.json();
+}
+async function loadFx(){
+  const btn = document.getElementById("refresh");
+  const err = document.getElementById("fx-err");
+  btn.disabled = true; btn.textContent = "بيحدّث…";
+  err.style.display = "none";
+
+  const [goldRes, fxRes] = await Promise.allSettled([
+    j("https://api.gold-api.com/price/XAU"),
+    j("https://open.er-api.com/v6/latest/USD")
+  ]);
+
+  let gold=null, fx=null, problems=[];
+
+  if(goldRes.status==="fulfilled" && typeof goldRes.value.price==="number"){
+    gold = goldRes.value;
+    document.getElementById("gold-price").innerHTML =
+      "$" + money(gold.price,2) + ' <span class="unit">/ أونصة</span>';
+    const t = gold.updatedAt ? new Date(gold.updatedAt) : null;
+    document.getElementById("gold-time").innerHTML =
+      '<span class="dot"></span>' + (t ? "سعر الذهب محدّث " + t.toLocaleTimeString("ar-EG",{hour:"2-digit",minute:"2-digit"}) : "محدّث");
+  } else {
+    document.getElementById("gold-price").textContent = "—";
+    document.getElementById("gold-time").innerHTML = '<span class="dot off"></span>تعذر جلب سعر الذهب دلوقتي';
+    problems.push("الذهب");
+  }
+
+  if(fxRes.status==="fulfilled" && fxRes.value && fxRes.value.rates && fxRes.value.rates.EGP){
+    fx = fxRes.value.rates.EGP;
+    document.getElementById("usd-egp").textContent = money(fx,2) + " جنيه";
+    if(gold){
+      const oz = 31.1034768;
+      const g24 = gold.price/oz*fx, g21 = g24*0.875;
+      document.getElementById("g24").textContent = money(g24,0) + " جنيه";
+      document.getElementById("g21").textContent = money(g21,0) + " جنيه";
+    } else {
+      document.getElementById("g24").textContent = "—";
+      document.getElementById("g21").textContent = "—";
+    }
+  } else {
+    document.getElementById("usd-egp").textContent = "—";
+    document.getElementById("g21").textContent = "—";
+    document.getElementById("g24").textContent = "—";
+    problems.push("سعر الدولار");
+  }
+
+  if(problems.length){
+    err.style.display = "block";
+    err.textContent = "مش قادر أجيب " + problems.join(" و") + " دلوقتي. جرّب زر التحديث تاني بعد شوية.";
+  }
+  btn.disabled = false; btn.textContent = "حدّث الأسعار";
+}
+document.getElementById("refresh").addEventListener("click", loadFx);
+loadFx();
+</script>
+</body>
+</html>
