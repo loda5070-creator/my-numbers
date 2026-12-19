@@ -76,20 +76,20 @@ const CHANNELS = [
  {
   "name": "إثبات",
   "handle": "@ithbat",
-  "subs": 49,
-  "views": 9547,
-  "videos": 21,
-  "latest_title": "من الصفر | الحلقة ٣: نقطة الصفر #Shorts",
-  "latest_views": 633,
-  "latest_date": "2026-12-17",
-  "avg": 500,
+  "subs": 50,
+  "views": 10459,
+  "videos": 22,
+  "latest_title": "من الصفر | الحلقة ٤: المول الأونلاين #Shorts",
+  "latest_views": 1194,
+  "latest_date": "2026-12-18",
+  "avg": 636,
   "avg_n": 10
  },
  {
   "name": "Sealed in Sand",
   "handle": "@SealedInSandHistory",
   "subs": 28,
-  "views": 6804,
+  "views": 6814,
   "videos": 24,
   "latest_title": "Alexander's Body Was Stolen Before It Reached His Tomb #Shorts",
   "latest_views": 322,
@@ -101,16 +101,17 @@ const CHANNELS = [
   "name": "كيميا تالتة",
   "handle": "@kimiatalta",
   "subs": null,
-  "views": 90,
+  "views": 91,
   "videos": 1,
   "latest_title": "ليه بعض الأيونات ملونة؟ | كيمياء تالتة ثانوي",
-  "latest_views": 90,
+  "latest_views": 91,
   "latest_date": "2026-12-16",
-  "avg": 90,
+  "avg": 91,
   "avg_n": 1
  }
 ];
-const SNAPSHOT_AT = "18 ديسمبر 2026، 3:38 م";
+const SNAPSHOT_AT = "19 ديسمبر 2026، 10:38 ص";
+const SNAPSHOT_ISO = "2026-12-19T10:38:30+02:00";
 
 function fmt(n){ return (n===null||n===undefined)?"—":n.toLocaleString("en-US"); }
 function money(n,d){ return (n===null||n===undefined)?"—":n.toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d}); }
@@ -134,8 +135,16 @@ function money(n,d){ return (n===null||n===undefined)?"—":n.toLocaleString("en
       <div class="row"><span class="lab">مشاهدات آخر فيديو</span><span class="val">${fmt(c.latest_views)}</span></div>
       <div class="row"><span class="lab">متوسط آخر ${c.avg_n} فيديو</span><span class="val">${fmt(c.avg)}</span></div>
     </div>`).join("");
-  document.getElementById("snapshot-note").textContent =
-    "أرقام القنوات دي من آخر تحديث: " + SNAPSHOT_AT;
+  const note = document.getElementById("snapshot-note");
+  note.textContent = "أرقام القنوات دي من آخر تحديث: " + SNAPSHOT_AT;
+  const ageH = (Date.now() - new Date(SNAPSHOT_ISO).getTime()) / 3600000;
+  if (ageH > 36) {
+    const days = Math.floor(ageH / 24);
+    const warn = document.createElement("span");
+    warn.style.color = "#e05b5b";
+    warn.textContent = " — الأرقام قديمة (بقالها " + days + " يوم)، محتاجة تحديث";
+    note.appendChild(warn);
+  }
 })();
 
 // ---- gold + usd (live) ----

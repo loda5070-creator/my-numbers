@@ -74,6 +74,7 @@ button:active{background:#26313e}
 <script>
 const CHANNELS = __DATA__;
 const SNAPSHOT_AT = "__UPDATED__";
+const SNAPSHOT_ISO = "__ISO__";
 
 function fmt(n){ return (n===null||n===undefined)?"—":n.toLocaleString("en-US"); }
 function money(n,d){ return (n===null||n===undefined)?"—":n.toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d}); }
@@ -97,8 +98,16 @@ function money(n,d){ return (n===null||n===undefined)?"—":n.toLocaleString("en
       <div class="row"><span class="lab">مشاهدات آخر فيديو</span><span class="val">${fmt(c.latest_views)}</span></div>
       <div class="row"><span class="lab">متوسط آخر ${c.avg_n} فيديو</span><span class="val">${fmt(c.avg)}</span></div>
     </div>`).join("");
-  document.getElementById("snapshot-note").textContent =
-    "أرقام القنوات دي من آخر تحديث: " + SNAPSHOT_AT;
+  const note = document.getElementById("snapshot-note");
+  note.textContent = "أرقام القنوات دي من آخر تحديث: " + SNAPSHOT_AT;
+  const ageH = (Date.now() - new Date(SNAPSHOT_ISO).getTime()) / 3600000;
+  if (ageH > 36) {
+    const days = Math.floor(ageH / 24);
+    const warn = document.createElement("span");
+    warn.style.color = "#e05b5b";
+    warn.textContent = " — الأرقام قديمة (بقالها " + days + " يوم)، محتاجة تحديث";
+    note.appendChild(warn);
+  }
 })();
 
 // ---- gold + usd (live) ----

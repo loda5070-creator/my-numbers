@@ -88,7 +88,10 @@ def main():
     here = os.path.dirname(os.path.abspath(__file__))
     tpl = open(os.path.join(here, "template.html"), encoding="utf-8").read()
     js = json.dumps(data, ensure_ascii=False, indent=1).replace("</", "<\\/")
-    out = tpl.replace("__DATA__", js).replace("__UPDATED__", stamp())
+    iso = (datetime.now(timezone.utc) + timedelta(hours=2)).strftime("%Y-%m-%dT%H:%M:%S+02:00")
+    out = (tpl.replace("__DATA__", js)
+              .replace("__UPDATED__", stamp())
+              .replace("__ISO__", iso))
     open(os.path.join(here, "index.html"), "w", encoding="utf-8").write(out)
     print("built", stamp(), [(d["name"], d["subs"], d["views"], d["videos"], d["latest_views"], d["avg"]) for d in data])
 
