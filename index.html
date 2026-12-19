@@ -36,6 +36,8 @@ button{width:100%;margin-top:12px;padding:12px;border-radius:11px;border:1px sol
 button:active{background:#26313e}
 .note{font-size:11.5px;color:var(--dim);margin-top:8px}
 .err{color:var(--down);font-size:12.5px;margin-top:8px}
+.src{font-size:11px;color:var(--dim);margin:-4px 0 8px;line-height:1.5}
+.tag{font-size:10px;border:1px solid var(--line);border-radius:6px;padding:1px 5px;color:var(--dim);vertical-align:middle}
 .ok{color:var(--up)}
 .foot{margin-top:26px;font-size:11.5px;color:var(--dim);text-align:center;line-height:1.8}
 .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--up);margin-inline-end:5px;vertical-align:middle}
@@ -45,19 +47,26 @@ button:active{background:#26313e}
 <body>
 <div class="wrap">
   <h1>لوحة الأرقام</h1>
-  <p class="sub">أرقام القنوات محفوظة من آخر تحديث، والذهب والدولار بيتحدّثوا لحظة فتح الصفحة.</p>
+  <p class="sub">كل رقم جنبه مصدره ووقت تحديثه: الذهب بيتحدّث كل ثواني، سعر الدولار مزوّده بيحدّثه مرة في اليوم (مرجعي مش لحظي)، وأرقام القنوات من آخر تحديث للصفحة.</p>
 
   <h2>الذهب والدولار</h2>
   <div class="card">
     <div class="ch"><span class="ch-name">الذهب (أونصة عالمي)</span><span class="ch-handle">XAU/USD</span></div>
     <div class="price" id="gold-price">—</div>
-    <div class="note" id="gold-time">بيتم التحميل…</div>
+    <div class="src" id="gold-time">بيتم التحميل…</div>
 
-    <div class="row" style="margin-top:12px"><span class="lab">الدولار في مصر</span><span class="val" id="usd-egp">—</span></div>
-    <div class="row"><span class="lab">جرام ٢١ (محسوب)</span><span class="val" id="g21">—</span></div>
-    <div class="row"><span class="lab">جرام ٢٤ (محسوب)</span><span class="val" id="g24">—</span></div>
+    <div class="row" style="margin-top:6px">
+      <span class="lab">الدولار في مصر <span class="tag">مرجعي</span></span>
+      <span class="val" id="usd-egp">—</span>
+    </div>
+    <div class="src" id="usd-src">بيتم التحميل…</div>
+
+    <div class="row"><span class="lab">جرام ٢١ <span class="tag">تقديري</span></span><span class="val" id="g21">—</span></div>
+    <div class="row"><span class="lab">جرام ٢٤ <span class="tag">تقديري</span></span><span class="val" id="g24">—</span></div>
+    <div class="src" id="gram-src"></div>
+
     <div class="err" id="fx-err" style="display:none"></div>
-    <div class="note">الجرام محسوب من السعر العالمي × سعر الدولار، ومش سعر السوق المصري بالظبط (السوق بيزيد عليه مصنعية وفرق).</div>
+    <div class="note">الجرام محسوب = سعر الأونصة × سعر الدولار المرجعي ÷ 31.1 × العيار. مش سعر السوق المصري (السوق بيزيد عليه مصنعية وفرق).</div>
     <button id="refresh">حدّث الأسعار</button>
   </div>
 
@@ -76,13 +85,13 @@ const CHANNELS = [
  {
   "name": "إثبات",
   "handle": "@ithbat",
-  "subs": 50,
+  "subs": 51,
   "views": 10459,
-  "videos": 22,
-  "latest_title": "من الصفر | الحلقة ٤: المول الأونلاين #Shorts",
-  "latest_views": 1194,
-  "latest_date": "2026-12-18",
-  "avg": 636,
+  "videos": 23,
+  "latest_title": "من الصفر | عميلة واحدة جابتله ٤٠ أوردر في يومين… اعرف إزاي #Shorts",
+  "latest_views": 310,
+  "latest_date": "2026-12-19",
+  "avg": 507,
   "avg_n": 10
  },
  {
@@ -110,8 +119,8 @@ const CHANNELS = [
   "avg_n": 1
  }
 ];
-const SNAPSHOT_AT = "19 ديسمبر 2026، 10:38 ص";
-const SNAPSHOT_ISO = "2026-12-19T10:38:30+02:00";
+const SNAPSHOT_AT = "19 ديسمبر 2026، 3:28 م";
+const SNAPSHOT_ISO = "2026-12-19T15:28:53+02:00";
 
 function fmt(n){ return (n===null||n===undefined)?"—":n.toLocaleString("en-US"); }
 function money(n,d){ return (n===null||n===undefined)?"—":n.toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d}); }
@@ -153,6 +162,16 @@ async function j(url){
   if(!r.ok) throw new Error("HTTP " + r.status);
   return r.json();
 }
+function clock(d){ return d.toLocaleTimeString("ar-EG",{hour:"2-digit",minute:"2-digit"}); }
+function dt(d){ return d.toLocaleDateString("ar-EG",{day:"numeric",month:"long"}) + " · " + clock(d); }
+function ago(d){
+  const m = Math.round((Date.now() - d.getTime())/60000);
+  if (m < 1) return "دلوقتي";
+  if (m < 60) return "قبل " + m + " دقيقة";
+  const h = Math.round(m/60);
+  if (h < 24) return "قبل " + h + " ساعة";
+  return "قبل " + Math.round(h/24) + " يوم";
+}
 async function loadFx(){
   const btn = document.getElementById("refresh");
   const err = document.getElementById("fx-err");
@@ -166,35 +185,52 @@ async function loadFx(){
 
   let gold=null, fx=null, problems=[];
 
+  // ---- الذهب: بيتحدّث كل ثواني ----
   if(goldRes.status==="fulfilled" && typeof goldRes.value.price==="number"){
     gold = goldRes.value;
     document.getElementById("gold-price").innerHTML =
       "$" + money(gold.price,2) + ' <span class="unit">/ أونصة</span>';
     const t = gold.updatedAt ? new Date(gold.updatedAt) : null;
-    document.getElementById("gold-time").innerHTML =
-      '<span class="dot"></span>' + (t ? "سعر الذهب محدّث " + t.toLocaleTimeString("ar-EG",{hour:"2-digit",minute:"2-digit"}) : "محدّث");
+    document.getElementById("gold-time").innerHTML = t
+      ? '<span class="dot"></span>من gold-api.com · آخر تحديث ' + clock(t) + ' (' + ago(t) + ')'
+      : '<span class="dot"></span>من gold-api.com';
   } else {
     document.getElementById("gold-price").textContent = "—";
     document.getElementById("gold-time").innerHTML = '<span class="dot off"></span>تعذر جلب سعر الذهب دلوقتي';
     problems.push("الذهب");
   }
 
+  // ---- الدولار: سعر مرجعي، مزوّده بيحدّثه مرة في اليوم ----
   if(fxRes.status==="fulfilled" && fxRes.value && fxRes.value.rates && fxRes.value.rates.EGP){
-    fx = fxRes.value.rates.EGP;
+    const d = fxRes.value;
+    fx = d.rates.EGP;
     document.getElementById("usd-egp").textContent = money(fx,2) + " جنيه";
+    const last = d.time_last_update_utc ? new Date(d.time_last_update_utc) : null;
+    const next = d.time_next_update_utc ? new Date(d.time_next_update_utc) : null;
+    let line = "من open.er-api.com";
+    if (last) line += " · آخر تحديث " + dt(last) + " (" + ago(last) + ")";
+    if (next) line += " · التحديث الجاي " + dt(next);
+    if (!last) line += " · مش سعر لحظي";
+    document.getElementById("usd-src").textContent = line;
+
     if(gold){
       const oz = 31.1034768;
       const g24 = gold.price/oz*fx, g21 = g24*0.875;
       document.getElementById("g24").textContent = money(g24,0) + " جنيه";
       document.getElementById("g21").textContent = money(g21,0) + " جنيه";
+      document.getElementById("gram-src").textContent =
+        "محسوب من سعر الأونصة (gold-api) × سعر الدولار المرجعي (open.er-api)";
     } else {
       document.getElementById("g24").textContent = "—";
       document.getElementById("g21").textContent = "—";
+      document.getElementById("gram-src").textContent = "محتاج سعر الذهب والدولار مع بعض";
     }
   } else {
     document.getElementById("usd-egp").textContent = "—";
+    document.getElementById("usd-src").textContent = "تعذر جلب سعر الدولار";
     document.getElementById("g21").textContent = "—";
     document.getElementById("g24").textContent = "—";
+    document.getElementById("gram-src").textContent = "";
     problems.push("سعر الدولار");
   }
 
