@@ -119,8 +119,8 @@ const CHANNELS = [
   "avg_n": 1
  }
 ];
-const SNAPSHOT_AT = "19 ديسمبر 2026، 3:28 م";
-const SNAPSHOT_ISO = "2026-12-19T15:28:53+02:00";
+const SNAPSHOT_AT = "19 ديسمبر 2026، 3:30 م";
+const SNAPSHOT_ISO = "2026-12-19T15:30:28+02:00";
 
 function fmt(n){ return (n===null||n===undefined)?"—":n.toLocaleString("en-US"); }
 function money(n,d){ return (n===null||n===undefined)?"—":n.toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d}); }
@@ -167,10 +167,10 @@ function dt(d){ return d.toLocaleDateString("ar-EG",{day:"numeric",month:"long"}
 function ago(d){
   const m = Math.round((Date.now() - d.getTime())/60000);
   if (m < 1) return "دلوقتي";
-  if (m < 60) return "قبل " + m + " دقيقة";
+  if (m < 60) return "قبل " + m.toLocaleString("ar-EG") + " دقيقة";
   const h = Math.round(m/60);
-  if (h < 24) return "قبل " + h + " ساعة";
-  return "قبل " + Math.round(h/24) + " يوم";
+  if (h < 24) return "قبل " + h.toLocaleString("ar-EG") + " ساعة";
+  return "قبل " + Math.round(h/24).toLocaleString("ar-EG") + " يوم";
 }
 async function loadFx(){
   const btn = document.getElementById("refresh");
@@ -183,7 +183,7 @@ async function loadFx(){
     j("https://open.er-api.com/v6/latest/USD")
   ]);
 
-  let gold=null, fx=null, problems=[];
+  let gold=null, fx=null, goldT=null, fxT=null, problems=[];
 
   // ---- الذهب: بيتحدّث كل ثواني ----
   if(goldRes.status==="fulfilled" && typeof goldRes.value.price==="number"){
@@ -191,6 +191,7 @@ async function loadFx(){
     document.getElementById("gold-price").innerHTML =
       "$" + money(gold.price,2) + ' <span class="unit">/ أونصة</span>';
     const t = gold.updatedAt ? new Date(gold.updatedAt) : null;
+    goldT = t;
     document.getElementById("gold-time").innerHTML = t
       ? '<span class="dot"></span>من gold-api.com · آخر تحديث ' + clock(t) + ' (' + ago(t) + ')'
       : '<span class="dot"></span>من gold-api.com';
@@ -207,6 +208,7 @@ async function loadFx(){
     document.getElementById("usd-egp").textContent = money(fx,2) + " جنيه";
     const last = d.time_last_update_utc ? new Date(d.time_last_update_utc) : null;
     const next = d.time_next_update_utc ? new Date(d.time_next_update_utc) : null;
+    fxT = last;
     let line = "من open.er-api.com";
     if (last) line += " · آخر تحديث " + dt(last) + " (" + ago(last) + ")";
     if (next) line += " · التحديث الجاي " + dt(next);
@@ -218,8 +220,10 @@ async function loadFx(){
       const g24 = gold.price/oz*fx, g21 = g24*0.875;
       document.getElementById("g24").textContent = money(g24,0) + " جنيه";
       document.getElementById("g21").textContent = money(g21,0) + " جنيه";
+      const oldest = (goldT && fxT) ? (goldT < fxT ? goldT : fxT) : (goldT || fxT);
       document.getElementById("gram-src").textContent =
-        "محسوب من سعر الأونصة (gold-api) × سعر الدولار المرجعي (open.er-api)";
+        "محسوب من سعر الأونصة (gold-api) × سعر الدولار المرجعي (open.er-api)" +
+        (oldest ? " · أقدم جزء في الحساب " + ago(oldest) : "");
     } else {
       document.getElementById("g24").textContent = "—";
       document.getElementById("g21").textContent = "—";
