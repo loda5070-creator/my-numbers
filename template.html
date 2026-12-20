@@ -100,6 +100,7 @@ function money(n,d){ return (n===null||n===undefined)?"—":n.toLocaleString("en
         <div><div class="k">فيديوهات</div><div class="v">${fmt(c.videos)}</div></div>
       </div>
       ${c.subs===null?'<div class="note">يوتيوب مش بيعرض عدد مشتركين القناة دي لسه.</div>':''}
+      ${c.stale?'<div class="note" style="color:#e05b5b">جزء من الأرقام دي من تحديث أقدم — يوتيوب رفض الطلب وقت آخر تحديث.</div>':''}
       <div class="row" style="margin-top:12px">
         <span class="lab">آخر فيديو</span>
         <span class="val vid" title="${(c.latest_title||"").replace(/"/g,"&quot;")}">${c.latest_title||"—"}</span>
