@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # يبني index.html من template.html بجلب أرقام القنوات الحقيقية من يوتيوب.
-import re, json, html, sys, os, urllib.request
+import re, json, html, sys, os, time, urllib.request
 from datetime import datetime, timezone, timedelta
 
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
@@ -11,15 +11,17 @@ CHANNELS = [
 ]
 MONTHS = ["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"]
 
-def get(url, tries=3):
+def get(url, tries=5):
     last = None
-    for _ in range(tries):
+    for attempt in range(tries):
         try:
             req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept-Language": "en-US,en;q=0.9"})
             with urllib.request.urlopen(req, timeout=25) as r:
                 return r.read().decode("utf-8", "replace")
         except Exception as e:
             last = e
+            if attempt < tries - 1:
+                time.sleep(2 + attempt * 4)
     raise RuntimeError(f"fetch failed {url}: {last}")
 
 def num(s):
@@ -64,28 +66,56 @@ def stamp():
     ap = "ص" if now.hour < 12 else "م"
     return f"{now.day} {MONTHS[now.month-1]} {now.year}، {h}:{now.minute:02d} {ap}"
 
+def previous_channels(path):
+    """أرقام آخر بناء ناجح، عشان لو يوتيوب رفض طلب نكمل بأرقام قديمة بدل ما البناء يفشل."""
+    try:
+        h = open(path, encoding="utf-8").read()
+        m = re.search(r"const CHANNELS = (\[.*?\]);\s*\nconst SNAPSHOT_AT", h, re.S)
+        if not m:
+            return {}
+        return {c["name"]: c for c in json.loads(m.group(1))}
+    except Exception:
+        return {}
+
 def main():
+    here = os.path.dirname(os.path.abspath(__file__))
+    prev = previous_channels(os.path.join(here, "index.html"))
     data = []
     for c in CHANNELS:
-        a = about(c["id"])
-        r = rss(c["id"])
-        if not r:
-            raise RuntimeError(f"empty feed for {c['id']}")
+        old = prev.get(c["name"], {})
+        stale = False
+        try:
+            a = about(c["id"])
+        except Exception as e:
+            if not old:
+                raise
+            a = {"subs": old.get("subs"), "views": old.get("views"), "videos": old.get("videos")}
+            stale = True
+        try:
+            r = rss(c["id"])
+            if not r:
+                raise RuntimeError(f"empty feed for {c['id']}")
+        except Exception as e:
+            if not old:
+                raise
+            r = []
+            stale = True
         all_views = [v["views"] for v in r if v["views"] is not None]
         avg_list = all_views[:10]
-        latest = r[0]
+        latest = r[0] if r else {}
         total = a["views"]
         if all_views and a["videos"] and len(r) == a["videos"]:
             total = sum(all_views)
         data.append({
             "name": c["name"], "handle": c["handle"],
             "subs": a["subs"], "views": total, "videos": a["videos"],
-            "latest_title": latest["title"], "latest_views": latest["views"],
-            "latest_date": (latest["published"] or "")[:10],
-            "avg": round(sum(avg_list)/len(avg_list)) if avg_list else None,
-            "avg_n": len(avg_list),
+            "latest_title": latest.get("title", old.get("latest_title")),
+            "latest_views": latest.get("views", old.get("latest_views")),
+            "latest_date": (latest.get("published") or old.get("latest_date") or "")[:10],
+            "avg": round(sum(avg_list)/len(avg_list)) if avg_list else old.get("avg"),
+            "avg_n": len(avg_list) if avg_list else old.get("avg_n"),
+            "stale": stale,
         })
-    here = os.path.dirname(os.path.abspath(__file__))
     tpl = open(os.path.join(here, "template.html"), encoding="utf-8").read()
     js = json.dumps(data, ensure_ascii=False, indent=1).replace("</", "<\\/")
     iso = (datetime.now(timezone.utc) + timedelta(hours=2)).strftime("%Y-%m-%dT%H:%M:%S+02:00")
