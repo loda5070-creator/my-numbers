@@ -92,7 +92,8 @@ const CHANNELS = [
   "latest_views": 1093,
   "latest_date": "2026-12-19",
   "avg": 641,
-  "avg_n": 10
+  "avg_n": 10,
+  "stale": true
  },
  {
   "name": "Sealed in Sand",
@@ -104,7 +105,8 @@ const CHANNELS = [
   "latest_views": 322,
   "latest_date": "2026-12-14",
   "avg": 292,
-  "avg_n": 10
+  "avg_n": 10,
+  "stale": false
  },
  {
   "name": "كيميا تالتة",
@@ -116,11 +118,12 @@ const CHANNELS = [
   "latest_views": 91,
   "latest_date": "2026-12-16",
   "avg": 91,
-  "avg_n": 1
+  "avg_n": 1,
+  "stale": false
  }
 ];
-const SNAPSHOT_AT = "20 ديسمبر 2026، 4:47 ص";
-const SNAPSHOT_ISO = "2026-12-20T04:47:10+02:00";
+const SNAPSHOT_AT = "20 ديسمبر 2026، 8:23 ص";
+const SNAPSHOT_ISO = "2026-12-20T08:23:30+02:00";
 
 function fmt(n){ return (n===null||n===undefined)?"—":n.toLocaleString("en-US"); }
 function money(n,d){ return (n===null||n===undefined)?"—":n.toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d}); }
@@ -137,6 +140,7 @@ function money(n,d){ return (n===null||n===undefined)?"—":n.toLocaleString("en
         <div><div class="k">فيديوهات</div><div class="v">${fmt(c.videos)}</div></div>
       </div>
       ${c.subs===null?'<div class="note">يوتيوب مش بيعرض عدد مشتركين القناة دي لسه.</div>':''}
+      ${c.stale?'<div class="note" style="color:#e05b5b">جزء من الأرقام دي من تحديث أقدم — يوتيوب رفض الطلب وقت آخر تحديث.</div>':''}
       <div class="row" style="margin-top:12px">
         <span class="lab">آخر فيديو</span>
         <span class="val vid" title="${(c.latest_title||"").replace(/"/g,"&quot;")}">${c.latest_title||"—"}</span>
